@@ -5,6 +5,7 @@
 **跨 AI Coding Agent 的统一本地历史检索与无缝上下文交接 MCP Server**
 
 [![npm version](https://img.shields.io/npm/v/agent-history-mcp?color=cb3837&logo=npm&logoColor=white)](https://www.npmjs.com/package/agent-history-mcp)
+[![npm downloads](https://img.shields.io/npm/dt/agent-history-mcp?color=2563eb&logo=npm&logoColor=white)](https://www.npmjs.com/package/agent-history-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.5-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -280,6 +281,18 @@ npx skills add luo0629/agent-history-skills
 | 选型建议 | agent-history-mcp（本项目） | [agent-history-skills](https://github.com/luo0629/agent-history-skills) |
 | :--- | :--- | :--- |
 | **适用场景** | 无 Shell 权限、希望 `readOnlyHint` 免终端审批弹窗、或仅支持 MCP 的客户端 | 追求零常驻上下文占用、希望内置交接 SOP 与一键 Skill 分发的工具 |
+
+## 下载趋势
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/agent-history-mcp">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/luo0629/agent-history-mcp/charts/downloads-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/luo0629/agent-history-mcp/charts/downloads-light.svg" />
+      <img src="https://raw.githubusercontent.com/luo0629/agent-history-mcp/charts/downloads-light.svg" alt="agent-history-mcp Cumulative npm Downloads" width="100%" />
+    </picture>
+  </a>
+</p>
 
 ## 社区与致谢
 

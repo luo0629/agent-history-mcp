@@ -5,6 +5,7 @@
 **Unified Local MCP Server for Cross-AI Coding Agent Session Search & Seamless Context Handoff**
 
 [![npm version](https://img.shields.io/npm/v/agent-history-mcp?color=cb3837&logo=npm&logoColor=white)](https://www.npmjs.com/package/agent-history-mcp)
+[![npm downloads](https://img.shields.io/npm/dt/agent-history-mcp?color=2563eb&logo=npm&logoColor=white)](https://www.npmjs.com/package/agent-history-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.5-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -221,6 +222,18 @@ npx skills add luo0629/agent-history-skills
 | When to choose | agent-history-mcp (this repo) | [agent-history-skills](https://github.com/luo0629/agent-history-skills) |
 | :--- | :--- | :--- |
 | **Best for** | Clients without shell access, `readOnlyHint` auto-approval, or MCP-only setups | Progressive disclosure (zero idle context cost) and built-in handoff SOP |
+
+## Download Trend
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/agent-history-mcp">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/luo0629/agent-history-mcp/charts/downloads-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/luo0629/agent-history-mcp/charts/downloads-light.svg" />
+      <img src="https://raw.githubusercontent.com/luo0629/agent-history-mcp/charts/downloads-light.svg" alt="agent-history-mcp Cumulative npm Downloads" width="100%" />
+    </picture>
+  </a>
+</p>
 
 ## Community & Acknowledgments
 
