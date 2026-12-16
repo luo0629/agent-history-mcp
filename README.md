@@ -1,6 +1,10 @@
 <div align="center">
 
-# agent-history-mcp
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/title-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="./assets/title-light.svg" />
+  <img src="./assets/title-light.svg" alt="agent-history-mcp" width="560" />
+</picture>
 
 **跨 AI Coding Agent 的统一本地历史检索与无缝上下文交接 MCP Server**
 

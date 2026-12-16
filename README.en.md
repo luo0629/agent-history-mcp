@@ -1,6 +1,10 @@
 <div align="center">
 
-# agent-history-mcp
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/title-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="./assets/title-light.svg" />
+  <img src="./assets/title-light.svg" alt="agent-history-mcp" width="560" />
+</picture>
 
 **Unified Local MCP Server for Cross-AI Coding Agent Session Search & Seamless Context Handoff**
 
