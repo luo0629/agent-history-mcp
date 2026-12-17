@@ -22,6 +22,25 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Check version and prepare handwritten release notes
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+          const tag = `v${version}`;
+          if (process.env.GITHUB_REF_TYPE === 'tag' && process.env.GITHUB_REF_NAME !== tag) {
+            throw new Error(`Expected tag ${tag} for package.json`);
+          }
+          const file = `docs/releases/${tag}.md`;
+          const [heading, ...lines] = readFileSync(file, 'utf8').split(/\r?\n/);
+          const body = lines.join('\n').trim();
+          if (!heading.startsWith(`# ${tag} `) || !/\p{Extended_Pictographic}/u.test(heading) || !body) {
+            throw new Error(`Add a versioned title with emoji and release notes to ${file}. See docs/releases/README.md`);
+          }
+          writeFileSync(`${process.env.RUNNER_TEMP}/release-title`, heading.slice(2));
+          writeFileSync(`${process.env.RUNNER_TEMP}/release-notes.md`, body + '\n');
+          NODE
+
       - name: Ensure npm supports OIDC Trusted Publishing (>=11.5.1)
         run: npm install -g npm@latest && npm --version
 
@@ -44,6 +63,7 @@ jobs:
         run: |
           gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1 || \
           gh release create "${GITHUB_REF_NAME}" \
-            --title "${GITHUB_REF_NAME}" \
-            --generate-notes \
+            --verify-tag \
+            --title "$(cat "$RUNNER_TEMP/release-title")" \
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
             --latest
