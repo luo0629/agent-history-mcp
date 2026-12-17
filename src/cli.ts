@@ -105,7 +105,7 @@ async function runDoctor(runtime: AgentHistoryRuntime, rest: string[]): Promise<
   );
   process.stdout.write(`Index DB: ${runtime.indexDb.dbPath}\n\n`);
 
-  const header = `${pad("AGENT", 16)} ${pad("STATUS", 22)} ${pad("FILES", 7)} ${pad("SESSIONS", 9)} ${pad("MSGS", 9)} ROOTS`;
+  const header = `${pad("AGENT", 19)} ${pad("STATUS", 22)} ${pad("FILES", 7)} ${pad("SESSIONS", 9)} ${pad("MSGS", 9)} ROOTS`;
   process.stdout.write(`${header}\n${"-".repeat(95)}\n`);
 
   for (const d of detections) {
@@ -114,7 +114,7 @@ async function runDoctor(runtime: AgentHistoryRuntime, rest: string[]): Promise<
     const msgs = st?.messageCount ?? 0;
     const roots = d.data_roots.length > 0 ? d.data_roots.join("; ") : "-";
     process.stdout.write(
-      `${pad(d.agent_id, 16)} ${pad(d.adapter_status, 22)} ${pad(String(d.session_files_found), 7)} ${pad(String(sessions), 9)} ${pad(String(msgs), 9)} ${roots}\n`
+      `${pad(d.agent_id, 19)} ${pad(d.adapter_status, 22)} ${pad(String(d.session_files_found), 7)} ${pad(String(sessions), 9)} ${pad(String(msgs), 9)} ${roots}\n`
     );
     for (const diag of d.diagnostics) {
       process.stdout.write(`   └─ ${diag}\n`);
@@ -203,7 +203,11 @@ codex mcp add agent-history -- npx -y agent-history-mcp@latest
 # Gemini CLI
 gemini mcp add -s user agent-history -- npx -y agent-history-mcp@latest
 
-=== Universal JSON (Cursor / Antigravity / Windsurf / Cline / Roo Code / Kiro / Augment) ===
+# Qoder CLI (International / CN)
+qoder mcp add agent-history -- npx -y agent-history-mcp@latest
+qodercn mcp add agent-history -- npx -y agent-history-mcp@latest
+
+=== Universal JSON (Qoder IDE / Qoder CN IDE / Cursor / Antigravity / Windsurf / Cline / Roo Code / Kiro / Augment) ===
 {
   "mcpServers": {
     "agent-history": {
@@ -212,6 +216,15 @@ gemini mcp add -s user agent-history -- npx -y agent-history-mcp@latest
     }
   }
 }
+
+=== DeepSeek Harness (DSH, MCP client profile entry) ===
+- id: mcp-agent-history
+  name: '@deepseek-ai/dsh-mcp-client'
+  config:
+    serverName: agent-history
+    transport: stdio
+    command: npx
+    args: ['-y', 'agent-history-mcp@latest']
 
 === OpenCode (~/.config/opencode/opencode.json) ===
 {
@@ -244,7 +257,7 @@ function printHelp(): void {
 
 Usage:
   agent-history-mcp                              Start STDIO MCP Server (default)
-  agent-history-mcp doctor [--agent <id>]        Inspect all 15+ local agent adapters & index stats
+  agent-history-mcp doctor [--agent <id>]        Inspect all 17+ local agent adapters & index stats
   agent-history-mcp sync [--full] [--agent <id>] Trigger incremental or full index rebuild
   agent-history-mcp projects [--include-unknown] List discovered local projects
   agent-history-mcp search <query> [options]     Search indexed history across agents

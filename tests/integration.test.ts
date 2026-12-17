@@ -198,30 +198,24 @@ describe("End-to-end Lazy Sync, Cross-Agent Search, Handoff & STDIO MCP", () => 
 
     const dbPath = path.join(tmpRoot, "mcp-stdio-test.db");
     const cfgPath = path.join(tmpRoot, "config.json");
-    fs.writeFileSync(
-      cfgPath,
-      JSON.stringify({
-        general: { databasePath: dbPath },
-        agents: {
-          codex: { enabled: true, dataDir: path.join(tmpRoot, "empty-codex") },
-          claude: { enabled: false, dataDir: "" },
-          gemini: { enabled: false, dataDir: "" },
-          pi: { enabled: false, dataDir: "" },
-          opencode: { enabled: false, dataDir: "" },
-          aider: { enabled: false, dataDir: "" },
-          copilot_cli: { enabled: false, dataDir: "" },
-          vscode_copilot: { enabled: false, dataDir: "" },
-          cursor: { enabled: false, dataDir: "" },
-          antigravity: { enabled: false, dataDir: "" },
-          cline: { enabled: false, dataDir: "" },
-          roo_code: { enabled: false, dataDir: "" },
-          kiro: { enabled: false, dataDir: "" },
-          augment: { enabled: false, dataDir: "" },
-          windsurf: { enabled: false, dataDir: "" },
-          universal_import: { enabled: false, dataDir: "" }
-        }
-      })
-    );
+    const config = createDefaultConfig();
+    config.general.databasePath = dbPath;
+    for (const [id, entry] of Object.entries(config.agents)) {
+      entry.enabled = id === "qoder" || id === "deepseek_harness";
+      entry.dataDir = path.join(tmpRoot, id);
+    }
+    fs.writeFileSync(cfgPath, JSON.stringify(config));
+    const ide = path.join(tmpRoot, "qoder", "repo", "transcript");
+    const harness = path.join(tmpRoot, "deepseek_harness", "repo", "session");
+    fs.mkdirSync(ide, { recursive: true });
+    fs.mkdirSync(harness, { recursive: true });
+    fs.writeFileSync(path.join(ide, "ide.jsonl"), JSON.stringify({
+      type: "user", cwd: tmpRoot, message: { content: "Qoder IDE request" }
+    }));
+    fs.writeFileSync(path.join(harness, "session.v4.jsonl"), [
+      JSON.stringify({ type: "session", version: 4, id: "session", cwd: tmpRoot }),
+      JSON.stringify({ type: "user/message", data: { content: "DSH request" } })
+    ].join("\n"));
 
     const transport = new StdioClientTransport({
       command: process.execPath,
@@ -256,6 +250,13 @@ describe("End-to-end Lazy Sync, Cross-Agent Search, Handoff & STDIO MCP", () => 
         arguments: { refresh: true }
       });
       expect(statusResp.isError).not.toBe(true);
+      const handoff = await client.callTool({
+        name: "get_handoff_context",
+        arguments: { project_path: tmpRoot, source_agents: ["qoder", "deepseek_harness"] }
+      });
+      expect(handoff.isError).not.toBe(true);
+      expect(JSON.stringify(handoff.content)).toContain("Qoder IDE request");
+      expect(JSON.stringify(handoff.content)).toContain("DSH request");
     } finally {
       await client.close();
     }

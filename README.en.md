@@ -53,9 +53,13 @@ codex mcp add agent-history -- npx -y agent-history-mcp@latest
 
 # Gemini CLI (user-wide)
 gemini mcp add -s user agent-history -- npx -y agent-history-mcp@latest
+
+# Qoder CLI (Global / CN)
+qoder mcp add agent-history -- npx -y agent-history-mcp@latest
+qodercn mcp add agent-history -- npx -y agent-history-mcp@latest
 ```
 
-### Universal `mcpServers` JSON (Cursor / Antigravity / Windsurf / Cline / Roo Code / Kiro / Augment)
+### Universal `mcpServers` JSON (Qoder IDE / Qoder CN IDE / Cursor / Antigravity / Windsurf / Cline / Roo Code / Kiro / Augment)
 
 ```json
 {
@@ -68,14 +72,14 @@ gemini mcp add -s user agent-history -- npx -y agent-history-mcp@latest
 }
 ```
 
-> Need manual configs for **OpenCode / VS Code / Codex**, full CLI subcommands, or **build-from-source** instructions? See [Configuration & Build Guide](./docs/configuration.md), or run `npx -y agent-history-mcp@latest print-config`.
+> Need manual configs for **DeepSeek Harness / OpenCode / VS Code / Codex**, full CLI subcommands, or **build-from-source** instructions? See [Configuration & Build Guide](./docs/configuration.md), or run `npx -y agent-history-mcp@latest print-config`.
 
 ---
 
 ## Supported AI Coding Agents
 
-- **CLI Agents**: Codex CLI · Claude Code · Gemini CLI · Pi · OpenCode · Aider · GitHub Copilot CLI
-- **IDE & Desktop**: Cursor · Antigravity · VS Code Copilot Chat · Cline · Roo Code · Kiro IDE · Augment / Auggie · Windsurf Cascade
+- **CLI Agents**: Codex CLI · Claude Code · Gemini CLI · Pi · OpenCode · Aider · GitHub Copilot CLI · Qoder CLI (Global / CN) · DeepSeek Harness
+- **IDE & Desktop**: Cursor · Antigravity · VS Code Copilot Chat · Cline · Roo Code · Kiro IDE · Augment / Auggie · Windsurf Cascade · Qoder IDE (Global / CN) · DeepSeek Harness Desktop
 - **Universal Fallback**: Universal Import (drop MD / JSON / JSONL / HTML exports into `~/.agent-history/imports/`)
 
 > See exact `agent_id`s and parser details in [Supported Agents](./docs/supported-agents.md).
@@ -108,7 +112,7 @@ gemini mcp add -s user agent-history -- npx -y agent-history-mcp@latest
 | **`get_agents_status`** | Inspect 5-dimension adapter health and trigger incremental sync on demand |
 
 ```bash
-npx -y agent-history-mcp@latest doctor         # Inspect all 15+ local adapters & index stats
+npx -y agent-history-mcp@latest doctor         # Inspect all 17+ local adapters & index stats
 npx -y agent-history-mcp@latest print-config   # Print ready-to-paste client configs (more CLI cmds in docs/configuration.md)
 ```
 
@@ -148,5 +152,5 @@ Licensed under the [MIT License](./LICENSE).
 ---
 
 <p align="center">
-  Building and maintaining adapters for 15+ fast-moving AI coding tools takes real effort — if this project saves you time, please consider giving it a ⭐ <strong>Star</strong>! It means a lot and keeps updates coming.
+  Building and maintaining adapters for 17+ fast-moving AI coding tools takes real effort — if this project saves you time, please consider giving it a ⭐ <strong>Star</strong>! It means a lot and keeps updates coming.
 </p>

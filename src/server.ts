@@ -55,7 +55,7 @@ export function createMcpServer(runtime: AgentHistoryRuntime): McpServer {
         source_agents: z
           .array(z.string())
           .optional()
-          .describe("Optional allowlist of agent_ids to include (defaults to all agents)."),
+          .describe("Optional allowlist of agent_ids, e.g. 'qoder' (IDE/CLI, Global/CN) or 'deepseek_harness' (DSH). Defaults to all agents."),
         max_sessions: z
           .number()
           .int()

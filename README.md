@@ -53,9 +53,13 @@ codex mcp add agent-history -- npx -y agent-history-mcp@latest
 
 # Gemini CLI（全局生效）
 gemini mcp add -s user agent-history -- npx -y agent-history-mcp@latest
+
+# Qoder CLI (国际版 / 国内版)
+qoder mcp add agent-history -- npx -y agent-history-mcp@latest
+qodercn mcp add agent-history -- npx -y agent-history-mcp@latest
 ```
 
-### 方式二：通用 `mcpServers` JSON（Cursor / Antigravity / Windsurf / Cline / Roo Code / Kiro / Augment）
+### 方式二：通用 `mcpServers` JSON（Qoder IDE / Qoder CN IDE / Cursor / Antigravity / Windsurf / Cline / Roo Code / Kiro / Augment）
 
 ```json
 {
@@ -68,14 +72,14 @@ gemini mcp add -s user agent-history -- npx -y agent-history-mcp@latest
 }
 ```
 
-> 需要 **OpenCode / VS Code / Codex 手动配置**、**完整 CLI 子命令**或**从源码本地构建**？查看 [配置与构建指南](./docs/configuration.md)，或运行 `npx -y agent-history-mcp@latest print-config`。
+> 需要 **DeepSeek Harness / OpenCode / VS Code / Codex 手动配置**、**完整 CLI 子命令**或**从源码本地构建**？查看 [配置与构建指南](./docs/configuration.md)，或运行 `npx -y agent-history-mcp@latest print-config`。
 
 ---
 
 ## 支持的 AI Coding Agent
 
-- **CLI 工具**：Codex CLI · Claude Code · Gemini CLI · Pi · OpenCode · Aider · GitHub Copilot CLI
-- **IDE 与桌面端**：Cursor · Antigravity · VS Code Copilot Chat · Cline · Roo Code · Kiro IDE · Augment / Auggie · Windsurf Cascade
+- **CLI 工具**：Codex CLI · Claude Code · Gemini CLI · Pi · OpenCode · Aider · GitHub Copilot CLI · Qoder CLI (国际版 / 国内版) · DeepSeek Harness
+- **IDE 与桌面端**：Cursor · Antigravity · VS Code Copilot Chat · Cline · Roo Code · Kiro IDE · Augment / Auggie · Windsurf Cascade · Qoder IDE (国际版 / 国内版) · DeepSeek Harness Desktop
 - **通用兜底**：Universal Import（支持将任意工具导出的 MD / JSON / JSONL / HTML 放入 `~/.agent-history/imports/` 统一检索）
 
 > 查看各工具的 `agent_id` 与解析细节：[支持的 Agent 完整列表](./docs/supported-agents.md)。
@@ -112,7 +116,7 @@ gemini mcp add -s user agent-history -- npx -y agent-history-mcp@latest
 | **`get_agents_status`** | 五维探测所有适配器健康状态，并支持手动触发增量同步 |
 
 ```bash
-npx -y agent-history-mcp@latest doctor         # 一键体检 15+ 本地工具适配器与索引状态
+npx -y agent-history-mcp@latest doctor         # 一键体检 17+ 本地工具适配器与索引状态
 npx -y agent-history-mcp@latest print-config   # 打印各客户端即拷即用配置（更多子命令见 docs/configuration.md）
 ```
 
