@@ -29,12 +29,22 @@ jobs:
         with:
           node-version: "24"
 
+      - name: Restore download history if available
+        run: |
+          charts_ref=$(git ls-remote --heads origin refs/heads/charts)
+          if [ -n "$charts_ref" ]; then
+            git fetch --depth=1 origin refs/heads/charts:refs/remotes/origin/charts
+            if git cat-file -e origin/charts:daily.json 2>/dev/null; then
+              mkdir -p "$RUNNER_TEMP/charts-out"
+              git show origin/charts:daily.json > "$RUNNER_TEMP/charts-out/daily.json"
+            fi
+          fi
+
       - name: Generate downloads charts
         run: node scripts/generate-downloads-chart.mjs --out-dir "$RUNNER_TEMP/charts-out"
 
       - name: Publish downloads charts
         run: |
-          git fetch --depth=1 origin refs/heads/charts:refs/remotes/origin/charts || true
           if git show-ref --verify --quiet refs/remotes/origin/charts; then
             git checkout -B charts origin/charts
           else
@@ -43,10 +53,10 @@ jobs:
             git clean -fd
           fi
 
-          cp "$RUNNER_TEMP/charts-out/downloads-light.svg" "$RUNNER_TEMP/charts-out/downloads-dark.svg" .
+          cp "$RUNNER_TEMP/charts-out/"{downloads-light.svg,downloads-dark.svg,daily.json} .
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add downloads-light.svg downloads-dark.svg
+          git add downloads-light.svg downloads-dark.svg daily.json
 
           if ! git diff --cached --quiet; then
             git commit -m "chore(charts): update npm downloads chart"

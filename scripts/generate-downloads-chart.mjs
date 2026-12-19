@@ -1,8 +1,9 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const DAY_MS = 86_400_000;
+const REFRESH_DAYS = 30;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const DEFAULT_PACKAGE = "agent-history-mcp";
 const DEFAULT_START = "2026-12-05";
@@ -36,7 +37,7 @@ export function buildDateChunks(startDate, endDate, maxDaysPerChunk = 365) {
   return chunks;
 }
 
-async function fetchChunk(url, fetchImpl) {
+async function fetchJson(url, fetchImpl) {
   for (let attempt = 0; ; attempt++) {
     let response;
     try {
@@ -45,11 +46,7 @@ async function fetchChunk(url, fetchImpl) {
       if (attempt >= 2) throw new Error(`Network error fetching npm downloads from ${url}`, { cause });
     }
 
-    if (response?.ok) {
-      const { downloads } = await response.json();
-      if (!Array.isArray(downloads)) throw new Error(`Missing npm downloads data from ${url}`);
-      return downloads;
-    }
+    if (response?.ok) return response.json();
 
     if (response && (attempt >= 2 || (response.status !== 429 && response.status < 500))) {
       throw new Error(`Could not fetch npm downloads from ${url} (HTTP ${response.status}).`);
@@ -59,20 +56,64 @@ async function fetchChunk(url, fetchImpl) {
   }
 }
 
+async function fetchChunk(url, fetchImpl) {
+  const payload = await fetchJson(url, fetchImpl);
+  if (!Array.isArray(payload?.downloads)) throw new Error(`Missing npm downloads data from ${url}`);
+  return payload.downloads;
+}
+
+export async function fetchLatestPublishedDay(packageName, fetchImpl = fetch) {
+  const url = `https://api.npmjs.org/downloads/point/last-day/${encodeURIComponent(packageName)}`;
+  const payload = await fetchJson(url, fetchImpl);
+  if (!payload || typeof payload !== "object" || payload.package !== packageName || typeof payload.end !== "string") {
+    throw new Error(`Invalid npm last-day report for ${packageName} from ${url}`);
+  }
+  parseDay(payload.end);
+  return payload.end;
+}
+
+function addDownloads(byDay, entries, source) {
+  for (const entry of entries) {
+    const { day, downloads } = entry ?? {};
+    parseDay(day);
+    if (!Number.isSafeInteger(downloads) || downloads < 0) {
+      throw new Error(`Invalid npm download count for ${day} from ${source}`);
+    }
+    byDay.set(day, { day, downloads });
+  }
+}
+
+function sortedDownloads(byDay) {
+  return [...byDay.values()].sort((left, right) => left.day.localeCompare(right.day));
+}
+
 export async function fetchAllDownloads(packageName, startDate, endDate, fetchImpl = fetch) {
   const name = encodeURIComponent(packageName);
   const byDay = new Map();
   for (const { start, end } of buildDateChunks(startDate, endDate)) {
     const url = `https://api.npmjs.org/downloads/range/${start}:${end}/${name}`;
-    for (const { day, downloads } of await fetchChunk(url, fetchImpl)) {
-      parseDay(day);
-      if (!Number.isSafeInteger(downloads) || downloads < 0) {
-        throw new Error(`Invalid npm download count for ${day} from ${url}`);
-      }
-      byDay.set(day, { day, downloads });
-    }
+    addDownloads(byDay, await fetchChunk(url, fetchImpl), url);
   }
-  return [...byDay.values()].sort((left, right) => left.day.localeCompare(right.day));
+  return sortedDownloads(byDay);
+}
+
+export function mergeDownloadHistory(previous, fetched, cutoff) {
+  const end = parseDay(cutoff);
+  const byDay = new Map();
+  addDownloads(byDay, previous, "daily.json");
+  const archived = sortedDownloads(byDay);
+  if (archived.length && end < parseDay(archived.at(-1).day)) {
+    throw new Error(`Incomplete npm data: cutoff regressed from ${archived.at(-1).day} to ${cutoff}.`);
+  }
+
+  addDownloads(byDay, fetched, "npm");
+  const history = sortedDownloads(byDay);
+  const previousTotal = archived.reduce((sum, row) => sum + row.downloads, 0);
+  const nextTotal = history.reduce((sum, row) => sum + row.downloads, 0);
+  if (previous.length && nextTotal < previousTotal) {
+    throw new Error(`npm total dropped from ${previousTotal} to ${nextTotal}.`);
+  }
+  return history;
 }
 
 export function computeCumulativeSeries(entries) {
@@ -380,7 +421,7 @@ function parseCliArgs(argv) {
   const args = {
     packageName: DEFAULT_PACKAGE,
     start: DEFAULT_START,
-    end: formatDay(Date.now() - DAY_MS),
+    end: null,
     outDir: "charts-preview"
   };
 
@@ -403,11 +444,42 @@ function parseCliArgs(argv) {
   return args;
 }
 
+async function readHistory(path) {
+  let entries;
+  try {
+    entries = JSON.parse(await readFile(path, "utf8"));
+  } catch (error) {
+    if (error.code === "ENOENT") return [];
+    throw error;
+  }
+  if (!Array.isArray(entries)) throw new Error(`Expected an array of daily downloads in ${path}.`);
+  const byDay = new Map();
+  addDownloads(byDay, entries, path);
+  return sortedDownloads(byDay);
+}
+
 async function main() {
   const { packageName, start, end, outDir } = parseCliArgs(process.argv.slice(2));
-  const effectiveStart = parseDay(start) > parseDay(end) ? end : start;
-  const downloads = await fetchAllDownloads(packageName, effectiveStart, end);
-  const series = computeCumulativeSeries(downloads);
+  const effectiveEnd = end ?? await fetchLatestPublishedDay(packageName);
+  const startTime = parseDay(start);
+  const endTime = parseDay(effectiveEnd);
+  if (startTime > endTime) throw new Error(`Start date ${start} is after npm cutoff ${effectiveEnd}.`);
+
+  const historyPath = join(outDir, "daily.json");
+  const previous = await readHistory(historyPath);
+  const refreshStart = previous.length
+    ? parseDay(previous.at(-1).day) - (REFRESH_DAYS - 1) * DAY_MS
+    : startTime;
+  const fetchStartTime = Math.min(endTime, Math.max(startTime, refreshStart));
+  const fetchStart = formatDay(fetchStartTime);
+  const fetched = await fetchAllDownloads(packageName, fetchStart, effectiveEnd);
+  const expectedDays = (endTime - fetchStartTime) / DAY_MS + 1;
+  if (fetched.length !== expectedDays || fetched[0].day !== fetchStart || fetched.at(-1).day !== effectiveEnd) {
+    throw new Error(`Incomplete npm data for ${fetchStart}..${effectiveEnd}.`);
+  }
+  const history = mergeDownloadHistory(previous, fetched, effectiveEnd);
+  const series = computeCumulativeSeries(history);
+  if (previous.length && series.total === 0) throw new Error("Refusing to overwrite existing charts with empty npm data.");
 
   await mkdir(outDir, { recursive: true });
   const lightSvg = renderDownloadsChartSvg(series, { packageName, theme: "light" });
@@ -415,11 +487,13 @@ async function main() {
 
   await Promise.all([
     writeFile(join(outDir, "downloads-light.svg"), lightSvg, "utf8"),
-    writeFile(join(outDir, "downloads-dark.svg"), darkSvg, "utf8")
+    writeFile(join(outDir, "downloads-dark.svg"), darkSvg, "utf8"),
+    writeFile(historyPath, JSON.stringify(history, null, 2) + "\n", "utf8")
   ]);
 
   console.log(
-    `Generated downloads-light.svg & downloads-dark.svg in ${outDir} (total: ${series.total}, range: ${series.firstDay ?? effectiveStart}..${series.lastDay ?? end})`
+    `Generated downloads-light.svg, downloads-dark.svg and daily.json in ${outDir} ` +
+    `(total: ${series.total}, last30d: ${series.last30d}, range: ${series.firstDay ?? start}..${effectiveEnd})`
   );
 }
 

@@ -55,6 +55,14 @@ export function fetchAllDownloads(
   fetchImpl?: typeof fetch
 ): Promise<DailyDownload[]>;
 
+export function fetchLatestPublishedDay(packageName: string, fetchImpl?: typeof fetch): Promise<string>;
+
+export function mergeDownloadHistory(
+  previous: DailyDownload[],
+  fetched: DailyDownload[],
+  cutoff: string
+): DailyDownload[];
+
 export function computeCumulativeSeries(entries: DailyDownload[]): CumulativeSeries;
 
 export function computeNiceScale(maxValue: number, targetTicks?: number): NiceScale;

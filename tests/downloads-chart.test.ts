@@ -5,6 +5,8 @@ import {
   computeCumulativeSeries,
   computeNiceScale,
   fetchAllDownloads,
+  fetchLatestPublishedDay,
+  mergeDownloadHistory,
   renderDownloadsChartSvg
 } from "../scripts/generate-downloads-chart.mjs";
 
@@ -191,6 +193,68 @@ describe("renderDownloadsChartSvg", () => {
     expect(svg).toContain("Download History");
     expect(svg).toContain("Waiting for npm download statistics...");
     expect(svg).not.toMatch(/NaN|Infinity/);
+  });
+});
+
+describe("fetchLatestPublishedDay", () => {
+  it("uses the published end date and URL-encodes scoped packages", async () => {
+    const report = { package: "@scope/example", end: "2026-12-17" };
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(Response.json(report));
+
+    await expect(fetchLatestPublishedDay(report.package, fetchImpl)).resolves.toBe(report.end);
+    expect(fetchImpl).toHaveBeenCalledWith("https://api.npmjs.org/downloads/point/last-day/%40scope%2Fexample");
+  });
+
+  it("retries network and HTTP 503 failures", async () => {
+    const fetchImpl = vi.fn<typeof fetch>()
+      .mockRejectedValueOnce(new TypeError("network failure"))
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(Response.json({ package: "example", end: "2026-12-17" }));
+
+    await expect(fetchLatestPublishedDay("example", fetchImpl)).resolves.toBe("2026-12-17");
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
+  it("fails immediately on HTTP 404", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 404 }));
+
+    await expect(fetchLatestPublishedDay("example", fetchImpl)).rejects.toThrow(/404/);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    null,
+    { package: "another", end: "2026-12-17" },
+    { package: "example" },
+    { package: "example", end: 20261217 },
+    { package: "example", end: "2026-02-29" },
+    { package: "example", end: "2026-2-09" }
+  ])("rejects an invalid last-day report %j", async (report) => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(Response.json(report));
+    await expect(fetchLatestPublishedDay("example", fetchImpl)).rejects.toThrow(/Invalid npm|Invalid UTC date/);
+  });
+});
+
+describe("mergeDownloadHistory", () => {
+  const archived = { day: "2026-11-01", downloads: 100 };
+  const previous = [archived, { day: "2026-12-16", downloads: 10 }];
+
+  it("keeps archived days and applies the latest corrections in date order", () => {
+    const correction = { day: "2026-12-16", downloads: 8 };
+    const latest = { day: "2026-12-17", downloads: 146 };
+    const fetched = [latest, { day: correction.day, downloads: 9 }, correction];
+
+    expect(mergeDownloadHistory(previous, fetched, latest.day)).toEqual([archived, correction, latest]);
+  });
+
+  it("rejects a regressed cutoff even if downloads increased", () => {
+    const fetched = [{ day: "2026-12-15", downloads: 50 }];
+    expect(() => mergeDownloadHistory(previous, fetched, "2026-12-15")).toThrow(/cutoff regressed/);
+  });
+
+  it("rejects a lower total even if the cutoff advanced", () => {
+    const fetched = [{ day: "2026-12-16", downloads: 1 }, { day: "2026-12-17", downloads: 2 }];
+    expect(() => mergeDownloadHistory(previous, fetched, "2026-12-17")).toThrow(/npm total dropped/);
   });
 });
 
